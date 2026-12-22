@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merry Christmas</title>
+<meta name="claude:search" content="Thiệp Giáng sinh tương tác: nhập mật khẩu trên bàn phím số, cây thông làm từ hạt sáng xoay tròn có bươm bướm phát sáng bay quanh. Chạm vào cây để nó tan thành bầu trời sao với ảnh polaroid treo kẹp gỗ bay vòng quanh kiểu 3D và phong thư đỏ mở ra lá thư cổ điển gõ chữ từng dòng. Interactive Christmas love card, particle tree, photo wall, love letter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="skyc"></canvas>
+<div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="moon" aria-hidden="true"></div>
+<canvas id="terrain" aria-hidden="true"></canvas>
+<div class="ground" id="ground">
+  <svg viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="snowG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#eef3fb"/><stop offset=".5" stop-color="#dbe4f1"/><stop offset="1" stop-color="#bccbe0"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 34 C200 14 420 44 720 26 S1180 10 1440 30 L1440 140 L0 140Z" fill="#8fa6c4" opacity=".55" transform="translate(0 -4)"/>
+    <path d="M0 34 C200 14 420 44 720 26 S1180 10 1440 30 L1440 140 L0 140Z" fill="url(#snowG)"/>
+  </svg>
+</div>
+<canvas id="fx"></canvas>
+
+<!-- 1. Màn nhập mật khẩu -->
+<section id="lock" class="scene on" aria-label="Nhập mật khẩu">
+  <div class="card" id="card">
+    <svg class="cap" viewBox="0 0 600 46" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="capG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dde7f3"/></linearGradient></defs>
+      <path fill="url(#capG)" d="M4 22 Q4 4 26 4 H574 Q596 4 596 22 Q596 30 586 29 Q578 28 574 34 Q570 42 562 38 Q556 34 548 32 H430 Q420 32 416 38 Q412 46 404 42 Q398 38 396 32 H250 Q240 32 236 37 Q232 42 226 39 Q220 35 214 32 H112 Q102 32 98 40 Q94 46 86 42 Q80 38 78 32 H30 Q16 33 10 30 Q4 28 4 22Z"/>
+    </svg>
+    <svg class="holly" viewBox="0 0 96 44" aria-hidden="true">
+      <path d="M48 26 C40 16 30 18 22 12 C23 17 18 19 14 18 C17 22 13 25 9 25 C14 29 12 33 8 35 C20 36 34 34 48 26Z" fill="#2f8a4a"/>
+      <path d="M48 26 C36 26 24 26 12 29" stroke="#1d5c31" stroke-width="1.2" fill="none"/>
+      <path d="M48 26 C56 16 66 18 74 12 C73 17 78 19 82 18 C79 22 83 25 87 25 C82 29 84 33 88 35 C76 36 62 34 48 26Z" fill="#37995a"/>
+      <path d="M48 26 C60 26 72 26 84 29" stroke="#1d5c31" stroke-width="1.2" fill="none"/>
+      <circle cx="42" cy="26" r="6" fill="#c8202c"/><circle cx="54" cy="26" r="6" fill="#d6283a"/><circle cx="48" cy="19" r="6" fill="#e0303f"/>
+      <circle cx="40" cy="24" r="1.8" fill="#fff" opacity=".7"/><circle cx="52" cy="24" r="1.8" fill="#fff" opacity=".7"/><circle cx="46" cy="17" r="1.8" fill="#fff" opacity=".7"/>
+    </svg>
+    <div class="lights" id="lights" aria-hidden="true"></div>
+    <figure class="lock-photo"><span class="tape"></span><img id="lockImg" alt=""><figcaption id="lockCap"></figcaption></figure>
+    <div class="lock-panel">
+      <p class="sub" id="lockSub"></p>
+      <h1>Nhập pass nha</h1>
+      <div class="dots" id="dots" aria-live="polite"></div>
+      <div class="keys" id="keys"></div>
+      <p class="hint" id="hint"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Cây thông -->
+<section id="tree" class="scene" aria-label="Cây thông">
+  <button id="treeHit" aria-label="Chạm vào cây thông"></button>
+  <p class="tip" id="treeTip">Chạm vào cây thông nhé
+    <svg viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1 L13 8 H10.5 L14.5 13.5 H1.5 L5.5 8 H3Z" fill="#2f8a4a"/><rect x="7" y="13.5" width="2" height="3" fill="#8a5a2b"/></svg>
+  </p>
+</section>
+
+<!-- 3. Ảnh + phong thư -->
+<section id="gallery" class="scene" aria-label="Ảnh kỷ niệm">
+  <div id="pols"></div>
+  <button class="env" id="env" aria-label="Mở thư">
+    <span class="shadow"></span>
+    <span class="bob">
+      <span class="flap"></span>
+      <span class="back"></span>
+      <span class="note"><b id="envWord">Merry</b><small>Christmas!</small>
+        <svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 17 C2 11 0 7 2 4 C4 1 8 1 10 5 C12 1 16 1 18 4 C20 7 18 11 10 17Z" fill="#d6283a"/></svg>
+      </span>
+      <span class="front"><i class="l"></i><i class="r"></i><i class="b"></i></span>
+    </span>
+  </button>
+  <p class="tip" id="galTip">Vuốt để xoay ảnh, chạm phong thư để mở thư</p>
+</section>
+
+<!-- Phóng to ảnh -->
+<div id="zoom"></div>
+
+<!-- Lá thư -->
+<div id="letterWrap" aria-hidden="true">
+  <div class="letter" id="letter" role="dialog" aria-label="Lá thư">
+    <div class="sheet back"></div>
+    <div class="sheet paper">
+      <div class="ribbon"></div>
+      <div class="pine top" id="pineTop"></div>
+      <div class="pine bot" id="pineBot"></div>
+      <svg class="bow" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="bowG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4414b"/><stop offset=".55" stop-color="#b9162a"/><stop offset="1" stop-color="#7d0c14"/></linearGradient>
+        </defs>
+        <path d="M57 58 C50 76 42 92 32 110 L45 106 L50 118 C57 98 61 80 63 60Z" fill="url(#bowG)"/>
+        <path d="M63 58 C70 76 78 92 88 110 L75 106 L70 118 C63 98 59 80 57 60Z" fill="#a3141e"/>
+        <path d="M60 54 C42 28 10 24 8 46 C6 66 38 66 60 58Z" fill="url(#bowG)"/>
+        <path d="M60 54 C78 28 110 24 112 46 C114 66 82 66 60 58Z" fill="url(#bowG)"/>
+        <path d="M58 55 C44 40 24 38 20 46 C30 46 44 50 58 57Z" fill="#7d0c14" opacity=".55"/>
+        <path d="M62 55 C76 40 96 38 100 46 C90 46 76 50 62 57Z" fill="#7d0c14" opacity=".55"/>
+        <ellipse cx="60" cy="56" rx="10" ry="9" fill="#c51d2a"/>
+        <ellipse cx="57" cy="53" rx="4" ry="3" fill="#ff8a90" opacity=".55"/>
+      </svg>
+      <div class="stamp" id="stamp"></div>
+      <div class="postmark" id="postmark"></div>
+      <div class="text">
+        <h2 id="lt"></h2>
+        <p id="lb"><span class="typed" id="typed"></span><span class="rest" id="rest"></span></p>
+        <p class="sig" id="sig"></p>
+      </div>
+      <svg class="hearts" viewBox="0 0 64 40" aria-hidden="true">
+        <path d="M18 34 C4 24 4 12 12 11 C17 10 19 15 19 15 C19 15 22 10 27 11 C35 13 33 25 18 34Z" fill="none" stroke="#d9535d" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M44 24 C36 18 36 11 41 10 C44 10 45 13 45 13 C45 13 47 10 50 10 C55 11 54 18 44 24Z" fill="none" stroke="#d9535d" stroke-width="1.4"/>
+        <path d="M56 32 l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4Z" fill="#e2a64a"/>
+      </svg>
+    </div>
+    <button class="close" id="close" aria-label="Đóng thư">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="bfly" aria-hidden="true"></div>
+<canvas id="snow"></canvas>
+
+<button id="music" aria-label="Bật/tắt nhạc">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 V6 L19 4 V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/><path class="slash" d="M4 4 L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+</button>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
