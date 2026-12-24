@@ -24,11 +24,6 @@ window.NOEL = {
   lockImage: 'images/khoa.jpg', // ảnh ở màn nhập pass (bỏ trống thì lấy ảnh lockPhoto trong danh sách)
   lockPhoto: 0, // ảnh hiện ở màn nhập pass (số thứ tự trong danh sách, bắt đầu từ 0)
 
-  intro: true,                  // màn "Chạm để mở quà" trước màn nhập pass (để nhạc vào từ đầu)
-  introText: 'Chạm để mở quà',
-  music: 'audio/nhac.mp3', // nhạc nền (bỏ trống thì dùng nhạc Jingle Bells tự tạo)
-  musicVolume: 0.8,        // âm lượng 0 → 1
-
   envelopeWord: 'Merry',
   letterTitle: 'Merry Christmas',
   // xuống dòng trong thư: dùng \n
