@@ -28,8 +28,9 @@ window.NOEL = {
   musicVolume: 0.8,        // âm lượng 0 → 1
 
   envelopeWord: 'Merry',
-  letterTitle: 'Tuất Hà Vy',
-  letterBody: 'T kh biết viết thư ơ rg cho hay nựa',
-  signature: 'Không cho coi nữa',
+  letterTitle: 'Me ri chít mớt',
+  letterBody: 'Hôm nay 24/12 là ngày lễ Giáng Sinh có chút hơi lạnh, nhớ mặc áo ấm vào nhé.
+Chúc cậu một mùa Giáng Sinh an lành ấm áp, ngập trần yêu thương cùng những điều hạnh phúc nhất, luôn nở nu cười trên môi, và mong rằng những thứ tốt đẹp nhất trên đời sẽ đến với cậu',
+  signature: 'Tai',
   stampText: 'Lê Anh Tuấn Tài' // chữ trên con tem ở góc lá thư (muốn tự xuống dòng thì dùng \n)
 };
