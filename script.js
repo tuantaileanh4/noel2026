@@ -603,11 +603,11 @@ function moveOrbit(now, dt) {
   const grow = ease(clamp((now - orb.t0) / 1600, 0, 1)), tilt = .16 + Math.sin(now * .00025) * .06;
   for (const p of orb.list) {
     const a = p.th + orb.rot, x = Math.cos(a) * p.rr * orb.Rx * grow, z = Math.sin(a) * p.rr * orb.Rx * grow;
-    const y = p.y * orb.Ry * grow - z * tilt, k = orb.f / (orb.f - z), d = (z / orb.Rx + 1) / 2;
+    const y = p.y * orb.Ry * grow - z * tilt, k = orb.f / (orb.f - z);
     p.el.style.width = orb.bw + 'px';
     p.el.style.transform = `translate(${(orb.cx + x * k).toFixed(1)}px,${(orb.cy + y * k).toFixed(1)}px) translate(-50%,-50%) scale(${k.toFixed(3)}) rotate(${p.r}deg)`;
     p.el.style.zIndex = 1000 + Math.round(z);
-    p.el.style.filter = `brightness(${(.5 + .5 * d).toFixed(2)})`;
+
   }
 }
 { // kéo / vuốt để xoay
@@ -710,6 +710,14 @@ $('#sig').textContent = C.signature;
 
 let opened = false, busy = false, typer = 0;
 const lw = $('#letterWrap'), letter = $('#letter'), env = $('#env');
+C.letterBody = String(C.letterBody || '').replace(/ (\S{1,6})$/, '\u00a0$1'); // chữ cuối không bị rớt dòng một mình
+// màn hình máy tính lớn: phóng to cả lá thư cho cân với màn hình (điện thoại giữ nguyên)
+let LS = 1;
+function letterScale() {
+  LS = innerWidth > 700 ? Math.min(1.6, Math.max(1, Math.min(innerWidth / 1020, innerHeight / 640))) : 1;
+  letter.style.setProperty('--ls', LS.toFixed(3));
+}
+letterScale(); addEventListener('resize', letterScale);
 function typeLetter() {
   const txt = C.letterBody, typed = $('#typed'), rest = $('#rest'), lb = $('#lb'), lt = $('#lt'), sig = $('#sig');
   clearTimeout(typer); lb.classList.remove('done'); sig.classList.remove('on'); lt.classList.remove('on');
@@ -728,9 +736,9 @@ function typeLetter() {
 function finishTyping() {
   if (!$('#lb').classList.contains('done')) { clearTimeout(typer); $('#typed').textContent = C.letterBody; $('#rest').textContent = ''; $('#lb').classList.add('done'); $('#sig').classList.add('on'); }
 }
-function centerDelta() {
+function centerDelta() { // chia LS vì thuộc tính scale của lá thư nhân cả phần dịch chuyển
   const er = env.getBoundingClientRect(), lr = letter.getBoundingClientRect();
-  return [er.left + er.width / 2 - (lr.left + lr.width / 2), er.top + er.height / 2 - (lr.top + lr.height / 2)];
+  return [(er.left + er.width / 2 - (lr.left + lr.width / 2)) / LS, (er.top + er.height / 2 - (lr.top + lr.height / 2)) / LS];
 }
 function openLetter() {
   if (busy || opened) return; busy = true; opened = true;
@@ -748,12 +756,12 @@ function openLetter() {
 }
 function closeLetter() {
   if (busy || !opened) return; busy = true;
-  clearTimeout(typer);
+  clearTimeout(typer); lw.classList.add('closing'); // đang đóng: không chặn bấm vào ảnh/phong thư nữa
   env.classList.remove('away');
   const [dx, dy] = centerDelta();
   letter.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.18) rotate(-8deg)`, opacity: 0 }], { duration: reduce ? 1 : 600, easing: 'cubic-bezier(.5,0,.3,1)' })
     .onfinish = () => {
-      lw.classList.remove('on'); lw.setAttribute('aria-hidden', 'true');
+      lw.classList.remove('on', 'closing'); lw.setAttribute('aria-hidden', 'true');
       setTimeout(() => { env.classList.remove('open'); opened = false; busy = false; env.focus({ preventScroll: true }); }, 200);
     };
 }
@@ -837,24 +845,33 @@ const Synth = (() => { // nhạc dự phòng tự tổng hợp (khi thiếu file
   };
 })();
 const Music = (() => { // nhạc nền: phát ngay khi mở trang; trình duyệt chặn thì phát ở lần chạm đầu tiên
-  let a = null, on = false, fade = 0, synth = !C.music, armed = false, touched = false, userOff = false;
-  const vol = Math.min(1, Math.max(0, C.musicVolume ?? .8)), btn = $('#music');
-  const EV = ['pointerdown', 'keydown', 'touchend'];
-  const playing = () => on && (synth || (a && !a.paused));
-  const sync = () => btn.classList.toggle('playing', playing());
+  let a = null, on = false, fade = 0, synth = !C.music, armed = false, userOff = false;
+  const onPlay = [];
+  const vol = Math.min(1, Math.max(0, C.musicVolume ?? .8)), btn = $('#music'), hint = $('#musicHint');
+  // chỉ những lúc trình duyệt coi là "người dùng bấm": Safari tính lúc NHẤC tay (touchend/click), không tính lúc vừa chạm
+  const EV = ['touchend', 'click', 'pointerup', 'mousedown', 'keydown'];
+  const playing = () => on && (synth ? Synth.on : (a && !a.paused));
+  const sync = () => {
+    btn.classList.toggle('playing', playing());
+    hint.classList.toggle('show', on && armed && !playing());
+  };
   if (C.music) {
     a = document.createElement('audio');
     a.id = 'bgm'; a.src = C.music; a.loop = true; a.preload = 'auto'; a.hidden = true;
+    a.setAttribute('playsinline', '');
     a.addEventListener('error', () => { synth = true; if (on) play(); });
-    a.addEventListener('playing', sync); a.addEventListener('pause', sync);
+    a.addEventListener('playing', () => { disarm(); sync(); onPlay.forEach(f => f()); onPlay.length = 0; });
+    a.addEventListener('pause', sync);
     document.body.appendChild(a);
   }
   function onGesture(e) {
     if (e.target && e.target.closest && e.target.closest('#music')) return; // nút nhạc tự xử lý
-    touched = true; disarm(); if (on) play();
+    if (!on) return disarm();
+    if (synth) { Synth.start(); disarm(); return sync(); }
+    play();
   }
-  function arm() { if (!armed) { armed = true; EV.forEach(t => addEventListener(t, onGesture, true)); } }
-  function disarm() { if (armed) { armed = false; EV.forEach(t => removeEventListener(t, onGesture, true)); } }
+  function arm() { if (!armed) { armed = true; EV.forEach(t => addEventListener(t, onGesture, true)); } sync(); }
+  function disarm() { if (armed) { armed = false; EV.forEach(t => removeEventListener(t, onGesture, true)); } sync(); }
   function ramp(to, ms, done) {
     cancelAnimationFrame(fade);
     const from = a.volume, t0 = performance.now();
@@ -866,19 +883,23 @@ const Music = (() => { // nhạc nền: phát ngay khi mở trang; trình duyệ
     fade = requestAnimationFrame(step);
   }
   function play() {
-    if (synth) { Synth.start(); if (!touched) arm(); return sync(); }
-    if (!a.paused) return ramp(vol, 600);
-    a.volume = 0;
-    const p = a.play();
-    if (p) p.then(disarm, err => {
-      if (err && err.name === 'NotAllowedError') arm();
-      else if (on) { synth = true; play(); }
+    if (synth) { Synth.start(); arm(); return; } // nhạc dự phòng: chạy thật khi có lần chạm
+    if (!a.paused) { disarm(); return ramp(vol, 600); }
+    if (a.volume > .05) a.volume = 0; // iPhone bỏ qua âm lượng, chỗ này chỉ có tác dụng trên máy khác
+    let p;
+    try { p = a.play(); } catch (err) { p = Promise.reject(err); }
+    if (p && p.then) p.then(() => { disarm(); sync(); }, err => {
+      if (!a.paused) return;
+      if (err && err.name === 'NotAllowedError') arm(); // chưa được phép: chờ lần chạm tới
+      else if (on && a.error) { synth = true; play(); }
+      else arm();
     });
     ramp(vol, 1200);
   }
   return {
     get on() { return on; },
     get userOff() { return userOff; },
+    onPlaying(f) { if (a && !a.paused) f(); else if (a) onPlay.push(f); },
     start() { on = true; userOff = false; play(); sync(); },
     stop() {
       on = false; userOff = true; disarm();
@@ -904,7 +925,25 @@ function snap() { window.claude?.hot?.snapshot?.(() => ({ scene: scene === 'gall
 function start(data) {
   layout();
   $('#music').classList.add('show');
-  if (!Music.userOff) Music.start(); // nhạc vào ngay khi mở trang
+  if (!Music.userOff) Music.start(); // nhạc vào ngay khi mở trang (nếu trình duyệt cho)
+  // Màn "Chạm để mở quà": trình duyệt cấm phát nhạc khi chưa chạm, nên chạm vào quà là bật nhạc rồi mới tới màn nhập pass.
+  const intro = $('#intro');
+  if (C.intro === false || (data && data.scene === 'gallery')) intro.classList.add('gone');
+  else {
+    if (C.introText) $('#introText').textContent = C.introText;
+    let done = false;
+    const openIntro = e => {
+      if (done) return; done = true;
+      if (!Music.userOff) Music.start();
+      const r = $('#introBtn .gift').getBoundingClientRect();
+      if (!reduce) sparkBurst(r.left + r.width / 2, r.top + r.height * .3, 30, true);
+      intro.classList.add('out');
+      setTimeout(() => intro.classList.add('gone'), 900);
+    };
+    intro.addEventListener('click', openIntro);
+    intro.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIntro(e); } });
+    Music.onPlaying(() => { if (!done) { done = true; intro.classList.add('out'); setTimeout(() => intro.classList.add('gone'), 900); } }); // tự phát được nhạc thì bỏ qua màn này
+  }
   photosReady.then(p => {
     const li = $('#lockImg'), fb = p[(C.lockPhoto | 0) % p.length];
     if (C.lockImage) { li.onerror = () => { li.onerror = null; li.src = fb; }; li.src = C.lockImage; } else li.src = fb;

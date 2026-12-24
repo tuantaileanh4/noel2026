@@ -30,6 +30,28 @@
 <canvas id="fx"></canvas>
 
 <!-- 1. Màn nhập mật khẩu -->
+<section id="intro" aria-label="Mở quà">
+  <button id="introBtn" type="button">
+    <span class="glow"></span>
+    <svg class="gift" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e23a45"/><stop offset="1" stop-color="#9c0f1c"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f04a55"/><stop offset="1" stop-color="#b8182a"/></linearGradient>
+        <linearGradient id="gr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0a23a"/><stop offset=".5" stop-color="#ffe7a6"/><stop offset="1" stop-color="#d4952c"/></linearGradient>
+      </defs>
+      <rect x="22" y="56" width="76" height="52" rx="4" fill="url(#gb)"/>
+      <rect x="22" y="56" width="76" height="8" fill="#000" opacity=".16"/>
+      <g class="lid"><rect x="16" y="42" width="88" height="17" rx="4" fill="url(#gl)"/>
+        <rect x="53" y="42" width="14" height="17" fill="url(#gr)"/>
+        <path d="M60 42c-6-13-26-17-27-6-1 8 14 8 27 6zM60 42c6-13 26-17 27-6 1 8-14 8-27 6z" fill="url(#gr)" stroke="#b9801f" stroke-width="1.2"/>
+        <circle cx="60" cy="41" r="4.5" fill="#f3c35e" stroke="#b9801f" stroke-width="1"/></g>
+      <rect x="53" y="59" width="14" height="49" fill="url(#gr)"/>
+    </svg>
+    <span class="t" id="introText">Chạm để mở quà</span>
+    <span class="s">nhớ bật âm thanh nha ♪</span>
+  </button>
+</section>
+
 <section id="lock" class="scene on" aria-label="Nhập mật khẩu">
   <div class="card" id="card">
     <svg class="cap" viewBox="0 0 600 46" preserveAspectRatio="none" aria-hidden="true">
@@ -130,6 +152,7 @@
 <button id="music" aria-label="Bật/tắt nhạc">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 V6 L19 4 V16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="16" r="2.6" fill="currentColor"/><path class="slash" d="M4 4 L20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
 </button>
+  <div id="musicHint" aria-hidden="true">Chạm để bật nhạc ♪</div>
 
 <script src="config.js"></script>
 <script src="script.js"></script>
